@@ -1,0 +1,9 @@
+# Security notes
+
+FALIZ QUOTES keeps public quote browsing separate from account data. The profile view calls the server's authenticated `/api/auth/me` endpoint before showing an account; an unauthenticated request was verified to return HTTP 401. Sign-out calls the server logout route and clears the native session token and cached user details. Native session tokens are managed by the starter's Expo SecureStore adapter. No server-only API or signing credentials are referenced from the client source.
+
+The quote table uses a required unique 64-character fingerprint so a future trusted importer can reject duplicate normalized quote content at the database boundary. Quote text itself is public and the current app uses a small curated seed; one million records are not included. Any importer should compute the fingerprint on the trusted server, validate input and source/licensing metadata, and use idempotent inserts.
+
+This project currently exposes the starter's Manus OAuth sign-in only. GitHub OAuth, Google OAuth, email/password, editable profile fields, and an external identity-linking system are not configured. Do not collect passwords or show a signed-in state for an unverified identity. Provider setup requires a separately implemented, reviewed server-side flow and protected credentials.
+
+Mobile source is committed to the project’s Manus-managed canonical repository. This starter does not support a GitHub-canonical native-build repository; no GitHub-to-app auto-deployment is claimed. The platform security-findings endpoint was unavailable for this project, so these checks are not a formal penetration test or certification.

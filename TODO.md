@@ -1,0 +1,8 @@
+# FALIZ QUOTES — delivery outcomes
+
+- [x] **Glassmorphism/cloud visual identity and launcher branding** — “Build a mobile app” called “FALIZ QUOTES”; use the requested glassmorphism theme with cloud effects; create and register a custom app icon/logo that works in the fixed Expo native asset slots.
+- [x] **Quote discovery and categories** — include quote browsing organized into categories, with a data model and duplicate-prevention approach designed to scale toward 1,000,000 (one million) entries; do not represent a smaller seed set as one million quotes.
+- [x] **Daily quote and copy action** — provide a daily quote and let people copy a quote to the clipboard with clear feedback.
+- [ ] **Real sign-in and profile management** — support GitHub, Google, or email sign-in only through genuine provider/auth flows; make profile management available to authenticated users; do not show an authenticated profile without a real session. Clearly surface provider setup requirements when credentials are not available.
+- [ ] **GitHub source update path** — determine and implement the supported GitHub repository/update path requested (“deploy the code in github that when github.com repo of this app receive changes also the app receive changes completely”); preserve the Expo starter’s requirement that native builds retain a Manus-managed canonical repo, and report any unsupported automatic GitHub-to-app sync accurately.
+- [x] **Runnable app and delivery checkpoint** — preserve the starter stack and fixed ports, run migrations, start API and Metro through managed runtime declarations, resolve actionable diagnostics/check failures, verify the app endpoints, and checkpoint delivered source to the canonical `main` repository.

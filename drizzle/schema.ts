@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, uniqueIndex } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -25,4 +25,19 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-// TODO: Add your tables here
+/** Quote storage keeps deduplication independent of display text/source formatting. */
+export const quoteCatalog = mysqlTable(
+  "quote_catalog",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    text: text("text").notNull(),
+    fingerprint: varchar("fingerprint", { length: 64 }).notNull(),
+    author: varchar("author", { length: 255 }).notNull(),
+    category: varchar("category", { length: 64 }).notNull(),
+    source: varchar("source", { length: 512 }),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("quote_catalog_fingerprint_unique").on(table.fingerprint)],
+);
+export type QuoteRecord = typeof quoteCatalog.$inferSelect;
+export type InsertQuoteRecord = typeof quoteCatalog.$inferInsert;

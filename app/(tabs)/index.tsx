@@ -1,48 +1,32 @@
-import { ScrollView, Text, View, TouchableOpacity } from "react-native";
-
+import { useMemo, useState } from "react";
+import { Alert, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import * as Clipboard from "expo-clipboard";
 import { ScreenContainer } from "@/components/screen-container";
+import { categories, getDailyQuote, quotes, type Quote } from "@/lib/quotes";
+import * as Auth from "@/lib/_core/auth";
+import * as Api from "@/lib/_core/api";
+import { startOAuthLogin } from "@/constants/oauth";
 
-/**
- * Home Screen - NativeWind Example
- *
- * This template uses NativeWind (Tailwind CSS for React Native).
- * You can use familiar Tailwind classes directly in className props.
- *
- * Key patterns:
- * - Use `className` instead of `style` for most styling
- * - Theme colors: use tokens directly (bg-background, text-foreground, bg-primary, etc.); no dark: prefix needed
- * - Responsive: standard Tailwind breakpoints work on web
- * - Custom colors defined in tailwind.config.js
- */
-export default function HomeScreen() {
-  return (
-    <ScreenContainer className="p-6">
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
-        <View className="flex-1 gap-8">
-          {/* Hero Section */}
-          <View className="items-center gap-2">
-            <Text className="text-4xl font-bold text-foreground">Welcome</Text>
-            <Text className="text-base text-muted text-center">
-              Edit app/(tabs)/index.tsx to get started
-            </Text>
-          </View>
-
-          {/* Example Card */}
-          <View className="w-full max-w-sm self-center bg-surface rounded-2xl p-6 shadow-sm border border-border">
-            <Text className="text-lg font-semibold text-foreground mb-2">NativeWind Ready</Text>
-            <Text className="text-sm text-muted leading-relaxed">
-              Use Tailwind CSS classes directly in your React Native components.
-            </Text>
-          </View>
-
-          {/* Example Button */}
-          <View className="items-center">
-            <TouchableOpacity className="bg-primary px-6 py-3 rounded-full active:opacity-80">
-              <Text className="text-background font-semibold">Get Started</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </ScrollView>
-    </ScreenContainer>
-  );
+const C={bg:"#0B102B",glass:"rgba(255,255,255,.085)",line:"rgba(222,225,255,.18)",ink:"#F5F3FF",muted:"#B2B7D4",lilac:"#A99BFF",teal:"#8BE0E0"};
+type Page="home"|"discover"|"profile";
+function QuoteCard({q,featured,copy,share}:{q:Quote;featured?:boolean;copy:(q:Quote)=>void;share:(q:Quote)=>void}){return <View style={[s.card,featured&&s.featured]}><View style={s.row}><Text style={s.kicker}>{q.category.toUpperCase()}</Text><Text style={s.mark}>“</Text></View><Text style={[s.quote,featured&&s.big]}>{q.text}</Text><View style={s.row}><Text style={s.muted}>— {q.author}</Text><View style={s.row}><Pressable onPress={()=>copy(q)}><Text style={s.action}>▢ Copy</Text></Pressable><Pressable onPress={()=>share(q)}><Text style={s.action}>↗ Share</Text></Pressable></View></View></View>}
+export default function HomeScreen(){
+ const [page,setPage]=useState<Page>("home"),[category,setCategory]=useState("All"),[query,setQuery]=useState(""),[notice,setNotice]=useState(""),[user,setUser]=useState<Auth.User|null>(null),[busy,setBusy]=useState(false);
+ const shown=useMemo(()=>quotes.filter(q=>(category==="All"||q.category===category)&&`${q.text} ${q.category}`.toLowerCase().includes(query.toLowerCase())),[category,query]);
+ const copy=async(q:Quote)=>{try{await Clipboard.setStringAsync(`“${q.text}” — ${q.author}`);setNotice("Copied to clipboard");setTimeout(()=>setNotice(""),1600)}catch{setNotice("Clipboard unavailable")}};
+ const share=async(q:Quote)=>{try{await Share.share({message:`“${q.text}” — ${q.author}`})}catch{setNotice("Sharing unavailable")}};
+ const profile=async()=>{setPage("profile");try{const current=await Api.getMe();setUser(current?{...current,lastSignedIn:new Date(current.lastSignedIn)}:null)}catch{setUser(null)}};
+ const signOut=async()=>{try{await Api.logout()}finally{await Auth.removeSessionToken();await Auth.clearUserInfo();setUser(null)}};
+ const login=async()=>{setBusy(true);try{await startOAuthLogin()}catch(e){const m=e instanceof Error?e.message:"Sign-in unavailable";if(Platform.OS==="web"){window.alert(m)}else{Alert.alert("Sign-in unavailable",m)}}finally{setBusy(false)}};
+ return <ScreenContainer style={s.screen}><ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+  <View style={s.cloud}/><View style={s.header}><View style={s.row}><View style={s.logo}><Text style={{fontSize:22,color:C.lilac}}>❝</Text></View><View><Text style={s.brand}>FALIZ <Text style={{color:C.lilac}}>QUOTES</Text></Text><Text style={s.sub}>WORDS FOR YOUR EVERYDAY</Text></View></View><Pressable style={s.avatar} onPress={()=>void profile()}><Text style={{color:C.lilac,fontSize:18}}>{user?.name?.[0]?.toUpperCase()??"✦"}</Text></Pressable></View>
+  <Text style={s.kicker}>{page==="profile"?"YOUR QUIET CORNER":page==="discover"?"A LIBRARY OF LITTLE LIGHTS":"A LITTLE CLARITY FOR TODAY"}</Text><Text style={s.title}>{page==="profile"?"Your profile.":page==="discover"?"Find your words.":"Let a good thought\nfind you."}</Text>
+  {page==="profile"?<View style={[s.card,{alignItems:"center",marginTop:18}]}><Text style={{fontSize:28,color:C.lilac}}>✦</Text><Text style={s.profileTitle}>{user?.name?`Hello, ${user.name}`:"Make this space yours"}</Text><Text style={s.muted}>{user?.email??(user?"Signed in":"Sign in to manage your account and profile across devices.")}</Text>{user?<><Text style={[s.muted,{marginTop:20}]}>Signed in with {user.loginMethod??"connected account"}</Text><Pressable style={[s.sign,{backgroundColor:"rgba(255,255,255,.12)"}]} onPress={()=>void signOut()}><Text style={{color:C.ink,fontWeight:"700"}}>Sign out</Text></Pressable></>:<Pressable style={s.sign} disabled={busy} onPress={()=>void login()}><Text style={{color:C.bg,fontWeight:"800"}}>{busy?"Opening secure sign-in…":"Continue with Manus secure sign-in →"}</Text></Pressable>}<Text style={s.note}>This build currently uses the starter’s Manus sign-in. GitHub, Google, and email provider-specific authentication are not connected yet.</Text></View>:<>
+  {page==="home"&&<><View style={[s.row,{marginTop:18,marginBottom:10}]}><Text style={s.section}>Today’s note</Text><Text style={s.muted}>{new Date().toLocaleDateString(undefined,{month:"short",day:"numeric"})}</Text></View><QuoteCard q={getDailyQuote()} featured copy={copy} share={share}/><Text style={[s.section,{marginTop:12,marginBottom:12}]}>Take a moment</Text></>}
+  {page==="discover"&&<View style={s.search}><Text style={{color:C.lilac,fontSize:20}}>⌕</Text><TextInput value={query} onChangeText={setQuery} placeholder="Search words or themes" placeholderTextColor="#8990B2" style={{color:C.ink,flex:1,paddingVertical:12}}/></View>}
+  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingBottom:14}}>{categories.map(x=><Pressable key={x} onPress={()=>setCategory(x)} style={[s.chip,category===x&&s.chipOn]}><Text style={{color:category===x?C.bg:C.muted,fontSize:12,fontWeight:"600"}}>{x}</Text></Pressable>)}</ScrollView>
+  {shown.map(q=><QuoteCard key={q.id} q={q} copy={copy} share={share}/>)}<Text style={s.note}>A curated first collection. Designed to grow; this starter does not yet contain one million quotes.</Text>
+  </>}
+ </ScrollView>{notice?<View style={s.toast}><Text style={{color:C.ink}}>✓  {notice}</Text></View>:null}<View style={s.nav}>{(["home","discover","profile"] as Page[]).map(x=><Pressable key={x} onPress={x==="profile"?()=>void profile():()=>setPage(x)} style={{alignItems:"center",gap:3,minWidth:68}}><Text style={{fontSize:20,color:page===x?C.lilac:"#7C83A8"}}>{x==="home"?"⌂":x==="discover"?"⌕":"◉"}</Text><Text style={{fontSize:10,color:page===x?C.ink:"#7C83A8"}}>{x[0].toUpperCase()+x.slice(1)}</Text></Pressable>)}</View></ScreenContainer>
 }
+const s=StyleSheet.create({screen:{flex:1,backgroundColor:C.bg},content:{paddingHorizontal:20,paddingTop:12,paddingBottom:28},cloud:{position:"absolute",width:250,height:180,borderRadius:100,backgroundColor:"rgba(99,113,201,.15)",top:-90,right:-90},header:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:28},row:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:10},logo:{width:42,height:42,borderRadius:15,backgroundColor:"rgba(169,155,255,.18)",borderWidth:1,borderColor:C.line,alignItems:"center",justifyContent:"center",marginRight:10},brand:{color:C.ink,fontSize:15,fontWeight:"800",letterSpacing:1},sub:{color:C.muted,fontSize:8,letterSpacing:1.5,marginTop:3},avatar:{width:40,height:40,borderRadius:20,backgroundColor:C.glass,borderColor:C.line,borderWidth:1,alignItems:"center",justifyContent:"center"},kicker:{fontSize:9,fontWeight:"800",letterSpacing:1.5,color:C.teal,marginBottom:8},title:{fontSize:30,lineHeight:37,fontWeight:"600",color:C.ink,marginBottom:8},card:{padding:17,marginBottom:11,borderRadius:22,backgroundColor:C.glass,borderWidth:1,borderColor:C.line},featured:{padding:20,backgroundColor:"rgba(116,113,184,.20)",borderColor:"rgba(190,183,255,.36)"},mark:{fontSize:32,color:C.lilac},quote:{fontSize:17,lineHeight:26,color:C.ink,fontWeight:"500",marginTop:4,marginBottom:14},big:{fontSize:21,lineHeight:31},muted:{fontSize:11,color:C.muted},action:{fontSize:10,color:C.lilac,paddingLeft:8},section:{fontSize:16,fontWeight:"700",color:C.ink},chip:{paddingHorizontal:14,paddingVertical:9,borderRadius:20,borderWidth:1,borderColor:C.line,backgroundColor:"rgba(255,255,255,.04)",marginRight:8},chipOn:{backgroundColor:C.lilac,borderColor:C.lilac},search:{flexDirection:"row",alignItems:"center",gap:9,backgroundColor:C.glass,borderRadius:16,borderWidth:1,borderColor:C.line,paddingHorizontal:12,marginTop:14,marginBottom:12},profileTitle:{fontSize:21,fontWeight:"700",color:C.ink,marginTop:10,marginBottom:8},sign:{width:"100%",padding:15,alignItems:"center",borderRadius:14,backgroundColor:C.lilac,marginTop:16},note:{fontSize:10,lineHeight:16,color:"#858BAE",textAlign:"center",marginTop:9,marginBottom:16},nav:{flexDirection:"row",justifyContent:"space-around",paddingTop:9,paddingBottom:Platform.OS==="web"?10:16,backgroundColor:"rgba(14,19,47,.96)",borderTopWidth:1,borderTopColor:"rgba(222,225,255,.12)"},toast:{position:"absolute",bottom:72,alignSelf:"center",padding:11,borderRadius:22,backgroundColor:"#262F56",borderColor:C.line,borderWidth:1}});
