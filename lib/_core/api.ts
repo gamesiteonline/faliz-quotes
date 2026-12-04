@@ -7,7 +7,16 @@ type ApiResponse<T> = {
   error?: string;
 };
 
-export async function apiCall<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+export function apiCall<T>(
+  endpoint: string,
+  options: RequestInit & { allowUnauthenticated: true },
+): Promise<T | null>;
+export function apiCall<T>(endpoint: string, options?: RequestInit): Promise<T>;
+export async function apiCall<T>(
+  endpoint: string,
+  options: RequestInit & { allowUnauthenticated?: boolean } = {},
+): Promise<T | null> {
+  const { allowUnauthenticated = false, ...requestOptions } = options;
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...((options.headers as Record<string, string>) || {}),
@@ -36,7 +45,7 @@ export async function apiCall<T>(endpoint: string, options: RequestInit = {}): P
   try {
     console.log("[API] Making request...");
     const response = await fetch(url, {
-      ...options,
+      ...requestOptions,
       headers,
       credentials: "include",
     });
@@ -44,6 +53,9 @@ export async function apiCall<T>(endpoint: string, options: RequestInit = {}): P
     console.log("[API] Response received");
     if (!response.ok) {
       const errorText = await response.text();
+      if (response.status === 401 && allowUnauthenticated) {
+        return null;
+      }
       console.error("[API] Error response received");
       let errorMessage = errorText;
       try {
@@ -114,8 +126,10 @@ export async function getMe(): Promise<{
   lastSignedIn: string;
 } | null> {
   try {
-    const result = await apiCall<{ user: any }>("/api/auth/me");
-    return result.user || null;
+    const result = await apiCall<{ user: any }>("/api/auth/me", {
+      allowUnauthenticated: true,
+    });
+    return result?.user || null;
   } catch {
     console.error("[API] getMe failed");
     return null;
