@@ -1,22 +1,22 @@
 # FALIZ QUOTES: GitHub changes and Expo Go
 
-## What Expo Go can do
+## Why Expo Go alone is not the deployed app
 
-Expo Go opens the project served by a running Expo development server from a QR code and automatically reloads when the served source files change. In this project, that means changes applied to the Manus-managed source can appear in Expo Go through its Metro preview. A commit made only in the separate GitHub mirror does not copy itself into Manus source, so it does not trigger that preview refresh. [1]
+Expo Go opens a development bundle from a running Expo server; it is useful for preview, but a commit to the separate GitHub mirror does not copy itself into Manus source or update the installed Expo Go app. Expo documents using EAS Update with Expo Go only as a simulation; it is not a persistent, automatically updating app installation. [1] [2]
 
-Expo’s current documentation also allows an EAS Update to be opened in Expo Go for a **simulation**. It explicitly says most of the Updates API is unavailable there, and only Expo Go-compatible libraries are supported. This is suitable for manually previewing update content, not for treating Expo Go as the installed FALIZ QUOTES app that silently receives each GitHub change. [2]
+## Prepared Android EAS Update route
 
-## Options
+FALIZ QUOTES is now linked to its dedicated Expo project (`fahadmohameds-team/falizquotes`, project ID `07d02bd1-4e76-4fc4-9e82-19e69924749c`). SDK 58-compatible `expo-updates` is installed and the app config includes the EAS Update URL, `production` channel, and app-version runtime policy. The Expo Dashboard confirms an active `production` channel linked to its same-named branch. A GitHub Actions workflow publishes Android updates from GitHub `main`.
 
-1. **Stay with Expo Go.** Keep developing in the Manus project and open its current QR preview. GitHub remains a private source mirror. To preview a change from GitHub, it would first have to be brought into the Manus project; the GitHub push alone is not a deployment. This is the least setup, but not a GitHub-to-phone automatic update path. [1]
+This path remains **prepared but not yet delivering to a phone**. It still needs an Expo `EXPO_TOKEN` repository secret, stable production EAS environment values for the app's API/OAuth configuration, and a new Android APK built in the Manus Dashboard and installed by the user. Expo requires a native build with `expo-updates` before a persistent installed-app update path can work. [3] [4] [5]
 
-2. **Use GitHub Actions for Expo Go previews only.** A workflow can publish an EAS Update preview on a pull request; Expo documents this pattern and requires an `EXPO_TOKEN` secret for the action. The user would still open the preview in Expo Go manually, and Expo describes this as a simulation. It does not turn Expo Go into a persistent app build that automatically consumes updates. [2] [3]
+## What updates can and cannot change
 
-3. **Install a custom Android build once, then use EAS Update.** Configure `expo-updates`, link an EAS project, set an update URL, runtime version and channel, and make a new native Android build that the user installs. GitHub Actions can then publish compatible JavaScript and asset updates to that build. Expo requires a build before the first update; runtime versions prevent updates from running against incompatible native code. Native library/configuration changes still need another build, and backend changes need a separate deployment. [4] [5]
+EAS Update can deliver compatible JavaScript and bundled assets to native builds with a matching runtime version and update channel. Changes to native dependencies or native configuration need another APK build and an app-version/runtime-version update. Backend or database changes need a separate backend deployment/migration. [4] [5]
 
-## Recommendation for this project
+The Manus-managed repository remains canonical. The supported path for Manus source changes is to checkpoint `origin/main`, then mirror those same intended changes to the separate GitHub repository; the GitHub `main` push triggers the update workflow. A direct GitHub-only commit can publish to the installed app but does not change Manus `origin/main`, so such work must be reconciled into the canonical project before future Manus changes.
 
-If the goal is for GitHub commits to update a real Android app, option 3 is the supported route. The current project has no `expo-updates` dependency, EAS project/build configuration, or GitHub workflow, and the user currently has Expo Go only. Do not claim that GitHub updates are reaching the app until a native build is created and installed and the update channel is verified. A custom development build is Expo’s own version of Expo Go with project-specific native libraries/configuration. [6]
+See [`EAS_UPDATE_SETUP.md`](EAS_UPDATE_SETUP.md) for the user steps still required.
 
 ## References
 
@@ -25,4 +25,3 @@ If the goal is for GitHub commits to update a real Android app, option 3 is the 
 [3]: https://docs.expo.dev/eas-update/github-actions/ "GitHub Action for PR previews"
 [4]: https://docs.expo.dev/eas-update/getting-started/ "Get started with Expo Update"
 [5]: https://docs.expo.dev/eas-update/runtime-versions/ "Runtime versions and updates"
-[6]: https://docs.expo.dev/develop/development-builds/introduction/ "Introduction to development builds"

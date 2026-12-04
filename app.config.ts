@@ -62,8 +62,25 @@ const publicRuntime = {
 const config: ExpoConfig = {
   name: env.appName,
   slug: env.appSlug,
+  owner: "fahadmohameds-team",
   version: "1.0.0",
-  extra: publicRuntime,
+  runtimeVersion: {
+    policy: "appVersion",
+  },
+  updates: {
+    enabled: true,
+    url: "https://u.expo.dev/07d02bd1-4e76-4fc4-9e82-19e69924749c",
+    checkAutomatically: "ON_LOAD",
+    requestHeaders: {
+      "expo-channel-name": "production",
+    },
+  },
+  extra: {
+    ...publicRuntime,
+    eas: {
+      projectId: "07d02bd1-4e76-4fc4-9e82-19e69924749c",
+    },
+  },
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: env.scheme,
