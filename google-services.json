@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "621386634084-53qb16j24saqiuu5s45nahnkfpmid24u.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.gamesiteonline.falizquotes",
+            "certificate_hash": "fd0b7e1db6869928aee37828cc2775d69581b4fc"
+          }
+        },
+        {
           "client_id": "621386634084-mg8j3ncs9dk638obv5kbb5j8nhbb2o54.apps.googleusercontent.com",
           "client_type": 3
         }

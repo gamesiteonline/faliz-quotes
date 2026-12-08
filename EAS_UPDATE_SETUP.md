@@ -4,7 +4,7 @@
 
 The project is linked to a dedicated Expo project under `fahadmohameds-team` (EAS project ID `07d02bd1-4e76-4fc4-9e82-19e69924749c`). SDK 58-compatible `expo-updates` is installed. The app configuration uses runtime version `appVersion`, the `production` channel, and checks for updates on launch. Expo's dashboard now shows an active `production` channel linked to the `production` branch. The GitHub Actions workflow publishes Android updates from GitHub `main` and can also be started manually. It uses the EAS `production` environment when bundling, not a Sandbox Preview URL.
 
-The `apk` EAS build profile now creates an internal Android APK on the `production` update channel. The `production` profile remains an Android App Bundle. This only configures the build; no APK has been generated. Firebase Google sign-in also needs the SHA-1 for the EAS Android signing key added to the registered Firebase Android app, followed by a refreshed `google-services.json` and a new native build.
+The `apk` EAS build profile now creates an internal Android APK on the `production` update channel. The `production` profile remains an Android App Bundle. This only configures the build; no APK has been generated. Firebase's refreshed `google-services.json` now contains Android and web OAuth clients for the selected package. Before building, confirm the Android OAuth client's registered SHA-1 matches the EAS signing key; the fresh APK must then be installed and Google sign-in tested on-device.
 
 No Expo token is stored in this repository or in the app's public configuration.
 
