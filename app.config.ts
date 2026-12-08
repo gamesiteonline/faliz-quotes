@@ -25,6 +25,7 @@ const bundleId =
 // e.g., "space.manus.my.app.t20240115103045" -> "manus20240115103045"
 const timestamp = bundleId.split(".").pop()?.replace(/^t/, "") ?? "";
 const schemeFromBundleId = `manus${timestamp}`;
+const firebaseAndroidPackage = "com.gamesiteonline.falizquotes";
 
 const env = {
   // App branding - update these values directly (do not use env vars)
@@ -35,7 +36,7 @@ const env = {
   logoUrl: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663806705708/IsBUplLtLMXTcStp.png",
   scheme: schemeFromBundleId,
   iosBundleId: bundleId,
-  androidPackage: bundleId,
+  androidPackage: firebaseAndroidPackage,
 };
 
 // Expo serializes this browser-safe subset into native and web bundles. The server-only
@@ -101,6 +102,7 @@ const config: ExpoConfig = {
     },
     predictiveBackGestureEnabled: false,
     package: env.androidPackage,
+    googleServicesFile: "./google-services.json",
     permissions: ["POST_NOTIFICATIONS"],
     intentFilters: [
       {
@@ -124,6 +126,7 @@ const config: ExpoConfig = {
   plugins: [
     "expo-asset",
     "expo-router",
+    "react-native-nitro-google-signin",
     [
       "expo-audio",
       {

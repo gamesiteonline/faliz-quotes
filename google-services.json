@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "621386634084",
+    "project_id": "faliz-quotes",
+    "storage_bucket": "faliz-quotes.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:621386634084:android:ddec7885e82fb7e2862071",
+        "android_client_info": {
+          "package_name": "com.gamesiteonline.falizquotes"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "621386634084-mg8j3ncs9dk638obv5kbb5j8nhbb2o54.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCguiQhyB76x023hWy9y_ieEKo3j9ac47w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "621386634084-mg8j3ncs9dk638obv5kbb5j8nhbb2o54.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

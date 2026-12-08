@@ -1,0 +1,190 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function verifiedEmail() {
+      return signedIn() && request.auth.token.email_verified == true;
+    }
+
+    function moderator() {
+      return verifiedEmail() && request.auth.token.email == '12345678demox@gmail.com';
+    }
+
+    function validUsername(username) {
+      return username is string && username.matches('^[a-z0-9_]{3,20}$');
+    }
+
+    function matchingClaimAfter(uid, username) {
+      return existsAfter(/databases/$(database)/documents/usernames/$(username))
+        && getAfter(/databases/$(database)/documents/usernames/$(username)).data.uid == uid
+        && getAfter(/databases/$(database)/documents/usernames/$(username)).data.username == username;
+    }
+
+    function matchingProfileAfter(uid, username) {
+      return existsAfter(/databases/$(database)/documents/users/$(uid))
+        && getAfter(/databases/$(database)/documents/users/$(uid)).data.usernameLower == username
+        && getAfter(/databases/$(database)/documents/users/$(uid)).data.uid == uid;
+    }
+
+    function validSubmissionShape(data) {
+      return data.keys().hasOnly([
+          'uid', 'text', 'author', 'category', 'fingerprint', 'status', 'createdAt'
+        ])
+        && data.keys().hasAll([
+          'uid', 'text', 'author', 'category', 'fingerprint', 'status', 'createdAt'
+        ])
+        && data.uid is string
+        && data.text is string && data.text.size() >= 5 && data.text.size() <= 500
+        && data.author is string && data.author.size() >= 1 && data.author.size() <= 80
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 40
+        && data.fingerprint is string && data.fingerprint.matches('^[a-f0-9]{64}$');
+    }
+
+    function matchingApprovedQuoteAfter(submissionId, fingerprint) {
+      return existsAfter(/databases/$(database)/documents/publicQuotes/$(fingerprint))
+        && getAfter(/databases/$(database)/documents/publicQuotes/$(fingerprint)).data.status == 'approved'
+        && getAfter(/databases/$(database)/documents/publicQuotes/$(fingerprint)).data.fingerprint == fingerprint
+        && getAfter(/databases/$(database)/documents/publicQuotes/$(fingerprint)).data.sourceSubmissionId == submissionId;
+    }
+
+    match /users/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list: if false;
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoURL', 'username', 'usernameLower', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'uid', 'email', 'displayName', 'photoURL', 'username', 'usernameLower', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.displayName is string
+        && request.resource.data.photoURL is string
+        && request.resource.data.username is string
+        && request.resource.data.usernameLower is string
+        && request.resource.data.username == request.resource.data.usernameLower
+        && validUsername(request.resource.data.usernameLower)
+        && matchingClaimAfter(uid, request.resource.data.usernameLower)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.displayName is string
+        && request.resource.data.photoURL is string
+        && request.resource.data.username is string
+        && request.resource.data.usernameLower is string
+        && request.resource.data.username == request.resource.data.usernameLower
+        && validUsername(request.resource.data.usernameLower)
+        && matchingClaimAfter(uid, request.resource.data.usernameLower)
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'displayName', 'photoURL', 'username', 'usernameLower', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /usernames/{username} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && validUsername(username)
+        && request.resource.data.keys().hasOnly(['uid', 'username'])
+        && request.resource.data.keys().hasAll(['uid', 'username'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username == username
+        && matchingProfileAfter(request.auth.uid, username);
+      allow update: if signedIn()
+        && validUsername(username)
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username == username
+        && matchingProfileAfter(request.auth.uid, username);
+      allow delete: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.usernameLower != username;
+    }
+
+    match /quoteSubmissions/{submissionId} {
+      allow get, list: if signedIn()
+        && (moderator() || resource.data.uid == request.auth.uid);
+      allow create: if verifiedEmail()
+        && validSubmissionShape(request.resource.data)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/quoteFingerprints/$(request.resource.data.fingerprint))
+        && getAfter(/databases/$(database)/documents/quoteFingerprints/$(request.resource.data.fingerprint)).data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/quoteFingerprints/$(request.resource.data.fingerprint)).data.submissionId == submissionId;
+      allow update: if moderator()
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedBy', 'reviewedAt'])
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.text == resource.data.text
+        && request.resource.data.author == resource.data.author
+        && request.resource.data.category == resource.data.category
+        && request.resource.data.fingerprint == resource.data.fingerprint
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.reviewedBy == request.auth.uid
+        && request.resource.data.reviewedAt == request.time
+        && (
+          (request.resource.data.status == 'approved'
+            && matchingApprovedQuoteAfter(submissionId, resource.data.fingerprint))
+          ||
+          (request.resource.data.status == 'rejected'
+            && !existsAfter(/databases/$(database)/documents/publicQuotes/$(resource.data.fingerprint))
+            && !existsAfter(/databases/$(database)/documents/quoteFingerprints/$(resource.data.fingerprint)))
+        );
+      allow delete: if false;
+    }
+
+    match /quoteFingerprints/{fingerprint} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if verifiedEmail()
+        && fingerprint.matches('^[a-f0-9]{64}$')
+        && request.resource.data.keys().hasOnly(['uid', 'submissionId', 'fingerprint'])
+        && request.resource.data.keys().hasAll(['uid', 'submissionId', 'fingerprint'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.submissionId is string
+        && request.resource.data.fingerprint == fingerprint
+        && existsAfter(/databases/$(database)/documents/quoteSubmissions/$(request.resource.data.submissionId))
+        && getAfter(/databases/$(database)/documents/quoteSubmissions/$(request.resource.data.submissionId)).data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/quoteSubmissions/$(request.resource.data.submissionId)).data.fingerprint == fingerprint;
+      allow update: if false;
+      allow delete: if moderator()
+        && resource.data.submissionId is string
+        && existsAfter(/databases/$(database)/documents/quoteSubmissions/$(resource.data.submissionId))
+        && getAfter(/databases/$(database)/documents/quoteSubmissions/$(resource.data.submissionId)).data.status == 'rejected';
+    }
+
+    match /publicQuotes/{fingerprint} {
+      allow get, list: if resource.data.status == 'approved';
+      allow create: if moderator()
+        && request.resource.data.keys().hasOnly([
+          'text', 'author', 'category', 'status', 'sourceSubmissionId', 'fingerprint', 'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'text', 'author', 'category', 'status', 'sourceSubmissionId', 'fingerprint', 'createdAt'
+        ])
+        && request.resource.data.status == 'approved'
+        && request.resource.data.fingerprint == fingerprint
+        && request.resource.data.sourceSubmissionId is string
+        && existsAfter(/databases/$(database)/documents/quoteSubmissions/$(request.resource.data.sourceSubmissionId))
+        && getAfter(/databases/$(database)/documents/quoteSubmissions/$(request.resource.data.sourceSubmissionId)).data.status == 'approved'
+        && getAfter(/databases/$(database)/documents/quoteSubmissions/$(request.resource.data.sourceSubmissionId)).data.fingerprint == fingerprint
+        && getAfter(/databases/$(database)/documents/quoteSubmissions/$(request.resource.data.sourceSubmissionId)).data.text == request.resource.data.text
+        && getAfter(/databases/$(database)/documents/quoteSubmissions/$(request.resource.data.sourceSubmissionId)).data.author == request.resource.data.author
+        && getAfter(/databases/$(database)/documents/quoteSubmissions/$(request.resource.data.sourceSubmissionId)).data.category == request.resource.data.category;
+      allow update, delete: if moderator();
+    }
+  }
+}
